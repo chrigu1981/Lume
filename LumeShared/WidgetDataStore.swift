@@ -14,7 +14,8 @@ import Foundation
 nonisolated enum WidgetDataStore {
     /// Must match `com.apple.security.application-groups` in every target's
     /// entitlements (app, LumeWidgets, LumeTopShelf).
-    static let appGroupID = "group.com.bilipp.lume"
+    static let appGroupID = Bundle.main.object(forInfoDictionaryKey: "LumeAppGroupIdentifier") as? String
+        ?? "group.com.bilipp.lume"
 
     private static let snapshotFilename = "widget-snapshot.json"
 

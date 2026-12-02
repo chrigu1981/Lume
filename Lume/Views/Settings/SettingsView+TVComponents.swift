@@ -277,7 +277,7 @@ import SwiftUI
         case recordingServer
         case audioLanguages, addLanguage
         case subtitleLanguages, addSubtitleLanguage
-        case subtitleStyle, openSubtitles, philipsHue
+        case subtitleStyle, openSubtitles, philipsHue, csmartLights
         case engines
         case engineOptions(PlayerEngineKind)
         case syncBackend(SyncBackendSelection)

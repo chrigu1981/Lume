@@ -162,22 +162,30 @@ extension View {
                 .onAppear {
                     guard !isSuspendedExternally else { return }
                     controller.startIfEligible(reduceMotion: reduceMotion)
+                    CSmartLightSyncController.shared.startIfEligible(reduceMotion: reduceMotion)
                 }
-                .onChange(of: reduceMotion) { _, reduce in controller.setReduceMotion(reduce) }
+                .onChange(of: reduceMotion) { _, reduce in
+                    controller.setReduceMotion(reduce)
+                    CSmartLightSyncController.shared.setReduceMotion(reduce)
+                }
                 .onChange(of: scenePhase) { _, phase in
                     guard phase == .active, !isSuspendedExternally else { return }
                     controller.startIfEligible(reduceMotion: reduceMotion)
+                    CSmartLightSyncController.shared.startIfEligible(reduceMotion: reduceMotion)
                 }
                 .onChange(of: isSuspendedExternally) { _, suspended in
                     if suspended {
                         controller.stop()
+                        CSmartLightSyncController.shared.stop()
                     } else {
                         controller.startIfEligible(reduceMotion: reduceMotion)
+                        CSmartLightSyncController.shared.startIfEligible(reduceMotion: reduceMotion)
                     }
                 }
                 .onDisappear {
                     onEnd()
                     controller.stop()
+                    CSmartLightSyncController.shared.stop()
                 }
         }
     }
@@ -200,9 +208,11 @@ extension View {
                     guard case let .player(controller) = sink else { return }
                     if active {
                         controller.stop()
+                        CSmartLightSyncController.shared.stop()
                     } else {
                         register()
                         controller.startIfEligible(reduceMotion: reduceMotion)
+                        CSmartLightSyncController.shared.startIfEligible(reduceMotion: reduceMotion)
                     }
                 }
                 .onDisappear {

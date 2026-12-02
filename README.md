@@ -475,6 +475,21 @@ the Keychain too.
 
 ---
 
+### CSmart light sync (tvOS)
+
+Settings → Player → Lights → CSmart connects this build to a CSmart account.
+Choose a colour-capable Zigbee light or group and enable sync. The session token
+is stored in the Apple TV's device-only Keychain; the password is not saved.
+The existing CSmart `GET /devices`, `GET /devices/:id`, and
+`POST /devices/:id/control` routes are used without backend changes.
+
+AetherEngine, LumeEngine and KSPlayer provide the picture colours. The whole
+group follows the average active picture, at up to four updates per second.
+Commands are sent one at a time and unchanged colours are skipped. Ending
+playback, casting or backgrounding restores CSmart's saved group state; a failed
+restore is retained for the next launch. This stores the reported group state,
+so different initial colours of individual lamps are not preserved.
+
 ## Testing
 
 Lume has an extensive test suite split across unit/integration tests (**Swift Testing**)

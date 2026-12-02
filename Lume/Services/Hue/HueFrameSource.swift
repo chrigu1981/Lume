@@ -16,7 +16,7 @@ nonisolated enum HueFrame: @unchecked Sendable {
     case grid(HueFrameGrid)
 }
 
-nonisolated enum HueFrameUnavailableReason: Hashable {
+nonisolated enum HueFrameUnavailableReason: Hashable, Sendable {
     /// The engine, or the path it took for this stream, has no frame tap.
     case unsupportedEngine
     /// The engine's frames don't hold displayable colour (Dolby Vision
@@ -30,7 +30,7 @@ nonisolated enum HueFrameUnavailableReason: Hashable {
     }
 }
 
-nonisolated enum HueFrameSample {
+nonisolated enum HueFrameSample: Sendable {
     case frame(HueFrame)
     /// Nothing decoded yet, or the player is between streams: keep the
     /// colours the lamps show.

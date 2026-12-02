@@ -146,6 +146,9 @@ final class HueSyncController {
     /// Swaps the frame source without touching the stream. The previous
     /// source's tap is removed.
     func setSource(_ newSource: (any HueFrameSource)?) {
+        #if os(tvOS)
+            CSmartLightSyncController.shared.setSource(newSource)
+        #endif
         guard newSource !== frameSource else { return }
         frameSource?.detach()
         frameSource = newSource

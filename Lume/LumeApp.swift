@@ -427,6 +427,7 @@ struct LumeApp: App {
                     #if os(tvOS)
                         if !Self.isTestOrPreviewHost {
                             HueSyncController.shared.restoreLeftoverSnapshot()
+                            CSmartLightSyncController.shared.restoreLeftoverSnapshot()
                         }
                     #endif
 
@@ -530,7 +531,10 @@ struct LumeApp: App {
                         exportWidgetSnapshot()
                     }
                     #if os(tvOS)
-                        if phase == .background { HueSyncController.shared.suspend() }
+                        if phase == .background {
+                            HueSyncController.shared.suspend()
+                            CSmartLightSyncController.shared.stop()
+                        }
                     #endif
                 }
                 .appAppearance(AppAppearance.resolve(appearanceRaw))
