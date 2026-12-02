@@ -72190,6 +72190,22 @@
         }
       }
     },
+    "Open Library" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mediathek öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Library"
+          }
+        }
+      }
+    },
     "Open MDBList" : {
       "localizations" : {
         "ar" : {
@@ -129135,6 +129151,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "视频开始播放时将 iPhone 旋转至横屏，关闭播放器后恢复竖屏。"
+          }
+        }
+      }
+    },
+    "TV Channels" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV-Sender"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV Channels"
           }
         }
       }

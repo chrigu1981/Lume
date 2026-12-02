@@ -11,7 +11,7 @@ import SwiftData
 import SwiftUI
 
 struct HomeView: View {
-    @Namespace private var animationNamespace
+    @Namespace var animationNamespace
     // Several members below are `internal` (not `private`) so the trending /
     // watchlist loading in `HomeView+Trending.swift` can drive them.
     @Environment(\.modelContext) var modelContext
@@ -45,7 +45,7 @@ struct HomeView: View {
     @State var watchlists: [HomeWatchlistSource: [HomeMediaItem]] = [:]
     /// Resume fractions for partially-watched series, keyed by series id and
     /// resolved off the main thread — see `SeriesResumeLoader`.
-    @State private var seriesResume: [String: Double] = [:]
+    @State var seriesResume: [String: Double] = [:]
     /// Favorite, watched and progress across every copy of each title on
     /// screen, read by the rails and the hero (`TitleGroupStates`).
     @State var groupStates = TitleGroupStates.empty
@@ -57,7 +57,7 @@ struct HomeView: View {
     @AppStorage(RecommendationSettings.enabledKey) var recommendationsEnabled = RecommendationSettings.enabledDefault
     /// The user's chosen Home row order (Settings › Layout › Home). Falls back to
     /// the declaration order of `HomeSection` until they reorder.
-    @AppStorage(HomeLayoutSettings.sectionOrderKey) private var sectionOrderRaw = ""
+    @AppStorage(HomeLayoutSettings.sectionOrderKey) var sectionOrderRaw = ""
     /// Sections the user switched off, and opt-in ones they switched on (Settings ›
     /// Layout › Home). "For You" is gated by `recommendationsEnabled` instead.
     @AppStorage(HomeLayoutSettings.disabledSectionsKey) private var disabledSectionsRaw = ""
@@ -267,48 +267,6 @@ struct HomeView: View {
         .recordActionFlow(observesWhileVisible: false) // once, for every rail's channel menu
     }
 
-    /// The horizontal rails, shared by the iOS/macOS scroll layout and the tvOS
-    /// immersive home. Rows render in the user's chosen order (Settings › Layout ›
-    /// Home); each only appears when it has content.
-    private var homeRows: some View {
-        ForEach(HomeLayoutSettings.resolve(orderRaw: sectionOrderRaw)) { section in
-            homeRow(for: section)
-        }
-    }
-
-    @ViewBuilder
-    private func homeRow(for section: HomeSection) -> some View {
-        if isSectionEnabled(section) {
-            switch section {
-            case .recentlyWatched:
-                rail("Recently Watched", recentlyWatched, onRemove: removeFromRecentlyWatched)
-            case .favorites:
-                rail("Favorites", favorites)
-            case .forYou:
-                ForYouRow(
-                    items: recommendations,
-                    seriesResume: seriesResume,
-                    isLoading: !recommendationsLoaded,
-                    onPlayLive: playChannel,
-                    onVote: vote,
-                    animationNamespace: animationNamespace
-                )
-            case .trendingMovies:
-                rail("Trending Movies", trendingMovies)
-            case .trendingSeries:
-                rail("Trending Series", trendingSeries)
-            case .traktWatchlist, .simklWatchlist, .mdblistWatchlist:
-                if let source = HomeWatchlistSource(section: section) {
-                    rail(source.rowTitle, watchlists[source] ?? [])
-                }
-            case .sports:
-                SportsHomeRail(isSyncBusy: isSyncBusy)
-            case .downloads:
-                HomeDownloadsRow(seriesResume: seriesResume, animationNamespace: animationNamespace, onSeeAll: showAllDownloads)
-            }
-        }
-    }
-
     /// Whether `section` should render. "For You" follows the recommendations
     /// opt-in (which also gates its recompute); the rest follow the user's
     /// per-section switches.
@@ -316,27 +274,6 @@ struct HomeView: View {
         section == .forYou
             ? (recommendationsEnabled && premium.isPremium)
             : HomeLayoutSettings.isEnabled(section, disabledRaw: disabledSectionsRaw, enabledRaw: enabledSectionsRaw)
-    }
-
-    /// A standard Home rail that only renders when it has items. The Recently
-    /// Watched rail passes `onRemove` to add its remove-from-history action.
-    @ViewBuilder
-    private func rail(
-        _ title: LocalizedStringKey,
-        _ items: [HomeMediaItem],
-        onRemove: ((HomeMediaItem) -> Void)? = nil
-    ) -> some View {
-        if !items.isEmpty {
-            HomeRow(
-                title: title,
-                items: items,
-                seriesResume: seriesResume,
-                onPlayLive: playChannel,
-                onRemove: onRemove,
-                onStartMultiView: startMultiView,
-                animationNamespace: animationNamespace
-            )
-        }
     }
 
     /// Identity of the trending/hero load, and the key its session memo is
@@ -381,7 +318,7 @@ struct HomeView: View {
 
     // MARK: - Derived content
 
-    private var recentlyWatched: [HomeMediaItem] {
+    var recentlyWatched: [HomeMediaItem] {
         let scope = scopeMatcher
         var items = watchedMovies.filter { scope.contains($0.id, .movies) }.excludingRestricted(restriction).map(HomeMediaItem.movie)
             + watchedSeries.filter { scope.contains($0.id, .series) }.excludingRestricted(restriction).map(HomeMediaItem.series)
@@ -394,7 +331,7 @@ struct HomeView: View {
         return Array(TitleGrouping.firstPerTitle(newestFirst, grouped: groupDuplicateTitles) { $0.titleGroupID }.prefix(10))
     }
 
-    private var favorites: [HomeMediaItem] {
+    var favorites: [HomeMediaItem] {
         let scope = scopeMatcher
         let ranking = titleRanking
         let movies = TitleGrouping.dedupe(
@@ -480,7 +417,7 @@ struct HomeView: View {
 
     /// Clears an item's watch timestamp so it drops out of the Recently Watched
     /// row. The @Query-backed rows update automatically once the change is saved.
-    private func removeFromRecentlyWatched(_ item: HomeMediaItem) {
+    func removeFromRecentlyWatched(_ item: HomeMediaItem) {
         switch item {
         case let .movie(movie):
             TitleGroupSiblings.clearLastWatched(movie, grouped: groupDuplicateTitles, in: modelContext)
@@ -510,7 +447,7 @@ struct HomeView: View {
     /// Opens Multi-View seeded with a channel from one of the rails, or the
     /// paywall when the viewer isn't on Lume Pro. Mirrors `LiveTVView`'s pair of
     /// the same name — the rails are a second entry point to the same feature.
-    private func startMultiView(with stream: LiveStream) {
+    func startMultiView(with stream: LiveStream) {
         guard let media = PlayableMedia.from(stream: stream, ownedByOneOf: playlists) else { return }
         guard premium.isPremium else {
             showingPaywall = true
@@ -529,7 +466,7 @@ struct HomeView: View {
         #endif
     }
 
-    private func playChannel(_ stream: LiveStream) {
+    func playChannel(_ stream: LiveStream) {
         guard let media = PlayableMedia.from(
             stream: stream, ownedByOneOf: playlists, surfScope: LiveSurfScope(catalogScope)
         ) else { return }

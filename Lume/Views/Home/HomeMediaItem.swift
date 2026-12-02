@@ -52,6 +52,14 @@ enum HomeMediaItem: Identifiable, Hashable {
         return false
     }
 
+    var contentKind: HomeContentKind {
+        switch self {
+        case .live: .live
+        case .series: .series
+        case .movie: .movie
+        }
+    }
+
     /// Resume fraction for partially-watched movies or series (0...1), otherwise
     /// nil. A movie carries its own progress, so it is read straight off the row;
     /// a series' lives on its episodes and is looked up in `seriesResume`, the

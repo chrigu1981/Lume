@@ -31,16 +31,35 @@ struct HomeRow: View {
     var onSeeAll: (() -> Void)?
     var animationNamespace: Namespace.ID?
 
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var epgSync = EPGSyncService.shared
+    @State private var epgByChannel: [String: ChannelEPG] = [:]
+    @State private var epgDate = Date()
+
+    private var channelIDs: [String] {
+        Array(Set(items.compactMap { item in
+            if case let .live(stream) = item { return stream.epgChannelId }
+            return nil
+        })).sorted()
+    }
+
+    private var rowHeight: CGFloat {
+        items.allSatisfy(\.isLive) ? HomeLiveChannelCard.rowHeight : PosterCardMetrics.rowHeight
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             header
 
             ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(spacing: PosterCardMetrics.railSpacing) {
+                LazyHStack(alignment: .top, spacing: PosterCardMetrics.railSpacing) {
                     ForEach(items) { item in
                         HomeItemCell(
                             item: item,
                             seriesResume: seriesResume,
+                            epg: liveEPG(for: item),
+                            epgDate: epgDate,
                             onPlayLive: onPlayLive,
                             onRemove: onRemove,
                             onVote: onVote,
@@ -53,7 +72,45 @@ struct HomeRow: View {
                 .padding(.vertical, PosterCardMetrics.railVerticalPadding)
             }
             .scrollClipDisabled()
-            .frame(height: PosterCardMetrics.rowHeight)
+            .frame(height: rowHeight)
+        }
+        .task(id: EPGRequest(channelIDs: channelIDs, isSyncing: epgSync.isSyncing, isActive: scenePhase == .active)) {
+            await refreshEPG()
+        }
+    }
+
+    private struct EPGRequest: Hashable {
+        let channelIDs: [String]
+        let isSyncing: Bool
+        let isActive: Bool
+    }
+
+    private func liveEPG(for item: HomeMediaItem) -> ChannelEPG? {
+        guard case let .live(stream) = item, let id = stream.epgChannelId else { return nil }
+        return epgByChannel[id]
+    }
+
+    /// One indexed fetch per visible rail, never one SwiftData query per card.
+    /// Imports, foregrounding and programme boundaries all refresh the snapshot.
+    private func refreshEPG() async {
+        let ids = channelIDs
+        guard !ids.isEmpty, scenePhase == .active else { return }
+        let container = modelContext.container
+        while !Task.isCancelled {
+            let now = Date()
+            let snapshot = await Task.detached(priority: .utility) {
+                ChannelEPGLoader.load(container: container, channelIds: ids, now: now)
+            }.value
+            guard !Task.isCancelled else { return }
+            epgByChannel = snapshot
+            epgDate = now
+            let boundaries = snapshot.values.flatMap { [$0.current?.end, $0.next?.start] }.compactMap(\.self)
+            let delay = HomeLiveProgramme.refreshInterval(boundaries: boundaries, now: Date())
+            do {
+                try await Task.sleep(for: .seconds(delay))
+            } catch {
+                return
+            }
         }
     }
 
@@ -84,6 +141,8 @@ struct HomeRow: View {
 private struct HomeItemCell: View {
     let item: HomeMediaItem
     let seriesResume: [String: Double]
+    let epg: ChannelEPG?
+    let epgDate: Date
     let onPlayLive: (LiveStream) -> Void
     var onRemove: ((HomeMediaItem) -> Void)?
     var onVote: ((HomeMediaItem, RecommendationVote) -> Void)?
@@ -110,7 +169,7 @@ private struct HomeItemCell: View {
                 Button {
                     onPlayLive(stream)
                 } label: {
-                    HomePosterCard(title: item.title, imageURL: item.imageURL, isLive: true)
+                    HomeLiveChannelCard(stream: stream, epg: epg, now: epgDate)
                 }
                 .posterCardButtonStyle()
             }
